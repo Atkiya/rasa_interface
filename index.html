@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Website with Rasa Chat</title>
-<link rel="icon" href="OIP.jpg">
+<title>EWU Admissions Chat</title>
 <style>
 body {
     font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
@@ -14,7 +13,7 @@ body {
     --color: #ef1f76;
 }
 
-
+/* Fullscreen chat widget */
 #chat-widget {
     position: fixed;
     bottom: 0;
@@ -39,6 +38,14 @@ body {
     padding: 15px;
     font-size: 1.2rem;
     text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+#chat-header .status {
+    font-size: 0.85rem;
+    opacity: 0.9;
 }
 
 #chat-messages {
@@ -58,6 +65,7 @@ body {
     word-wrap: break-word;
     font-size: 1rem;
     white-space: pre-wrap;
+    position: relative;
 }
 
 .user {
@@ -78,6 +86,62 @@ body {
     margin-top: 5px;
 }
 
+/* ✅ Typing indicator */
+.typing-indicator {
+    align-self: flex-start;
+    background: #e0e0e0;
+    padding: 12px 16px;
+    border-radius: 10px;
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.typing-indicator span {
+    width: 8px;
+    height: 8px;
+    background: #888;
+    border-radius: 50%;
+    animation: typing 1.4s infinite;
+}
+
+.typing-indicator span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.typing-indicator span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes typing {
+    0%, 60%, 100% {
+        transform: translateY(0);
+        opacity: 0.7;
+    }
+    30% {
+        transform: translateY(-10px);
+        opacity: 1;
+    }
+}
+
+/* ✅ Response time badge */
+.response-time {
+    font-size: 0.7rem;
+    color: #666;
+    margin-top: 4px;
+    display: block;
+    opacity: 0.8;
+}
+
+.bot .response-time {
+    text-align: left;
+}
+
+.user .response-time {
+    text-align: right;
+    color: rgba(255, 255, 255, 0.8);
+}
+
 #chat-input {
     display: flex;
     border-top: 1px solid #ccc;
@@ -92,93 +156,266 @@ body {
 }
 
 #chat-input button {
-    padding: 15px;
+    padding: 15px 25px;
     background: var(--color);
     color: white;
     border: none;
     cursor: pointer;
     font-size: 1rem;
+    transition: background 0.3s;
+}
+
+#chat-input button:hover {
+    background: #d11a68;
+}
+
+#chat-input button:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+}
+
+/* ✅ Smooth scroll */
+#chat-messages {
+    scroll-behavior: smooth;
+}
+
+/* ✅ Link styling */
+.message a {
+    color: var(--color);
+    text-decoration: underline;
+}
+
+.bot a {
+    color: #0066cc;
 }
 </style>
 </head>
 <body>
 
 <div id="chat-widget">
-    <div id="chat-header">Chat with us!</div>
+    <div id="chat-header">
+        <span>🎓 EWU Admissions Bot</span>
+        <span class="status" id="status">Online</span>
+    </div>
     <div id="chat-messages"></div>
     <div id="chat-input">
         <input type="text" id="message-input" placeholder="Type a message...">
-        <button onclick="sendMessage()">Send</button>
+        <button onclick="sendMessage()" id="send-btn">Send</button>
     </div>
 </div>
 
 <script>
 const chatMessages = document.getElementById('chat-messages');
 const messageInput = document.getElementById('message-input');
+const sendBtn = document.getElementById('send-btn');
+const statusElement = document.getElementById('status');
 
 const RASA_SERVER_URL = "https://atkiya110-rasabot.hf.space/webhooks/rest/webhook";
 
+
+// ✅ Welcome message
 window.addEventListener('DOMContentLoaded', () => {
-    addBotMessage({ text: "Hello! I am East West University Admission Help Bot. How can I help you today?" });
+    addBotMessage({ 
+        text: "Hello! I am East West University Admission Help Bot. How can I help you today?" 
+    });
 });
 
-
-
+// ✅ Format message with markdown support
 function formatMessage(text) {
     if (!text) return "";
-   
+    
+    // Convert **bold** to <b>
     let formatted = text.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
     
-    formatted = formatted.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" style="color: var(--color); text-decoration: underline;">$1</a>');
+    // Convert *italic* to <i>
+    formatted = formatted.replace(/\*(.*?)\*/g, '<i>$1</i>');
+    
+    // Convert URLs into clickable links
+    formatted = formatted.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank">$1</a>');
+    
+    // Convert phone numbers to clickable
+    formatted = formatted.replace(/(\+?\d{1,4}[-\s]?\d{1,4}[-\s]?\d{4,})/g, '<a href="tel:$1">$1</a>');
+    
     return formatted;
 }
 
-function addBotMessage(botResponse) {
+// ✅ Add typing indicator
+function showTypingIndicator() {
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'typing-indicator';
+    typingDiv.id = 'typing-indicator';
+    typingDiv.innerHTML = '<span></span><span></span><span></span>';
+    chatMessages.appendChild(typingDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    return typingDiv;
+}
+
+// ✅ Remove typing indicator
+function hideTypingIndicator() {
+    const typingIndicator = document.getElementById('typing-indicator');
+    if (typingIndicator) {
+        typingIndicator.remove();
+    }
+}
+
+// ✅ Add bot message with response time
+function addBotMessage(botResponse, responseTime = null) {
     const botMsg = document.createElement('div');
     botMsg.className = 'message bot';
-    if (botResponse.text) botMsg.innerHTML = formatMessage(botResponse.text);
-
+    
+    if (botResponse.text) {
+        botMsg.innerHTML = formatMessage(botResponse.text);
+    }
+    
+    // ✅ Add response time if provided
+    if (responseTime !== null) {
+        const timeSpan = document.createElement('span');
+        timeSpan.className = 'response-time';
+        timeSpan.textContent = `⏱️ ${responseTime}`;
+        botMsg.appendChild(timeSpan);
+    }
+    
+    // Add image if present
     if (botResponse.image) {
         const img = document.createElement('img');
         img.src = botResponse.image;
         botMsg.appendChild(img);
     }
-
+    
     chatMessages.appendChild(botMsg);
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
-async function sendMessage() {
-    const message = messageInput.value.trim();
-    if (!message) return;
-
+// ✅ Add user message with timestamp
+function addUserMessage(message) {
     const userMsg = document.createElement('div');
     userMsg.className = 'message user';
     userMsg.textContent = message;
+    
+    const timeSpan = document.createElement('span');
+    timeSpan.className = 'response-time';
+    const now = new Date();
+    timeSpan.textContent = now.toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit' 
+    });
+    userMsg.appendChild(timeSpan);
+    
     chatMessages.appendChild(userMsg);
     chatMessages.scrollTop = chatMessages.scrollHeight;
-    messageInput.value = '';
+}
 
+// ✅ Send message with timing
+async function sendMessage() {
+    const message = messageInput.value.trim();
+    if (!message) return;
+    
+    // Disable input while processing
+    messageInput.disabled = true;
+    sendBtn.disabled = true;
+    
+    // Add user message
+    addUserMessage(message);
+    messageInput.value = '';
+    
+    // Show typing indicator
+    const typingIndicator = showTypingIndicator();
+    
+    // ✅ Start timing
+    const startTime = performance.now();
+    
     try {
+        statusElement.textContent = 'Typing...';
+        
         const response = await fetch(RASA_SERVER_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ sender: 'user', message: message })
+            headers: { 
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ 
+                sender: 'user', 
+                message: message 
+            })
         });
-
-        const data = await response.json();
-        data.forEach(botResponse => addBotMessage(botResponse));
+        
+        // ✅ Calculate response time
+        const endTime = performance.now();
+        const responseTime = ((endTime - startTime) / 1000).toFixed(2) + 's';
+        
+        // Remove typing indicator
+        hideTypingIndicator();
+        
+        if (response.ok) {
+            const data = await response.json();
+            
+            if (data && data.length > 0) {
+                data.forEach((botResponse, index) => {
+                    // ✅ Only show response time on last message
+                    const showTime = (index === data.length - 1) ? responseTime : null;
+                    
+                    // Add slight delay between multiple responses
+                    setTimeout(() => {
+                        addBotMessage(botResponse, showTime);
+                    }, index * 300);
+                });
+            } else {
+                addBotMessage({ 
+                    text: "I didn't receive a response. Please try again." 
+                }, responseTime);
+            }
+        } else {
+            hideTypingIndicator();
+            addBotMessage({ 
+                text: "Sorry, I'm having trouble connecting. Please try again later." 
+            }, responseTime);
+        }
+        
+        statusElement.textContent = 'Online';
+        
     } catch (error) {
+        hideTypingIndicator();
         console.error('Error connecting to Rasa server:', error);
+        
+        addBotMessage({ 
+            text: "Connection error. Please check if the server is running." 
+        });
+        
+        statusElement.textContent = 'Offline';
+    } finally {
+        // Re-enable input
+        messageInput.disabled = false;
+        sendBtn.disabled = false;
+        messageInput.focus();
     }
 }
 
+// ✅ Enter key to send
 messageInput.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !e.shiftKey) {
         sendMessage();
         e.preventDefault();
     }
 });
+
+// ✅ Check server status on load
+async function checkServerStatus() {
+    try {
+        const response = await fetch(RASA_SERVER_URL.replace('/webhooks/rest/webhook', ''), {
+            method: 'GET'
+        });
+        if (response.ok) {
+            statusElement.textContent = 'Online';
+        } else {
+            statusElement.textContent = 'Offline';
+        }
+    } catch (error) {
+        statusElement.textContent = 'Offline';
+    }
+}
+
+// Check status every 30 seconds
+checkServerStatus();
+setInterval(checkServerStatus, 30000);
 </script>
 
 </body>
