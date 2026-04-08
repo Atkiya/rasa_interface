@@ -86,7 +86,7 @@ body {
     margin-top: 5px;
 }
 
-/* ✅ Typing indicator */
+/* Typing indicator */
 .typing-indicator {
     align-self: flex-start;
     background: #e0e0e0;
@@ -124,7 +124,7 @@ body {
     }
 }
 
-/* ✅ Response time badge */
+/*  Response time badge */
 .response-time {
     font-size: 0.7rem;
     color: #666;
@@ -174,12 +174,12 @@ body {
     cursor: not-allowed;
 }
 
-/* ✅ Smooth scroll */
+/* Smooth scroll */
 #chat-messages {
     scroll-behavior: smooth;
 }
 
-/* ✅ Link styling */
+/* Link styling */
 .message a {
     color: var(--color);
     text-decoration: underline;
@@ -194,7 +194,7 @@ body {
 
 <div id="chat-widget">
     <div id="chat-header">
-        <span>🎓 EWU Admissions Bot</span>
+        <span>EWU Admissions Bot</span>
         <span class="status" id="status">Online</span>
     </div>
     <div id="chat-messages"></div>
@@ -213,14 +213,14 @@ const statusElement = document.getElementById('status');
 const RASA_SERVER_URL = "https://atkiya110-rasabot.hf.space/webhooks/rest/webhook";
 
 
-// ✅ Welcome message
+//  Welcome message
 window.addEventListener('DOMContentLoaded', () => {
     addBotMessage({ 
         text: "Hello! I am East West University Admission Help Bot. How can I help you today?" 
     });
 });
 
-// ✅ Format message with markdown support
+// Format message with markdown support
 function formatMessage(text) {
     if (!text) return "";
     
@@ -239,7 +239,7 @@ function formatMessage(text) {
     return formatted;
 }
 
-// ✅ Add typing indicator
+//  Add typing indicator
 function showTypingIndicator() {
     const typingDiv = document.createElement('div');
     typingDiv.className = 'typing-indicator';
@@ -250,7 +250,7 @@ function showTypingIndicator() {
     return typingDiv;
 }
 
-// ✅ Remove typing indicator
+//  Remove typing indicator
 function hideTypingIndicator() {
     const typingIndicator = document.getElementById('typing-indicator');
     if (typingIndicator) {
@@ -258,7 +258,7 @@ function hideTypingIndicator() {
     }
 }
 
-// ✅ Add bot message with response time
+//  Add bot message with response time
 function addBotMessage(botResponse, responseTime = null) {
     const botMsg = document.createElement('div');
     botMsg.className = 'message bot';
@@ -267,7 +267,7 @@ function addBotMessage(botResponse, responseTime = null) {
         botMsg.innerHTML = formatMessage(botResponse.text);
     }
     
-    // ✅ Add response time if provided
+    //  Add response time if provided
     if (responseTime !== null) {
         const timeSpan = document.createElement('span');
         timeSpan.className = 'response-time';
@@ -286,7 +286,7 @@ function addBotMessage(botResponse, responseTime = null) {
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
-// ✅ Add user message with timestamp
+//  Add user message with timestamp
 function addUserMessage(message) {
     const userMsg = document.createElement('div');
     userMsg.className = 'message user';
@@ -305,7 +305,7 @@ function addUserMessage(message) {
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
-// ✅ Send message with timing
+//  Send message with timing
 async function sendMessage() {
     const message = messageInput.value.trim();
     if (!message) return;
@@ -321,7 +321,7 @@ async function sendMessage() {
     // Show typing indicator
     const typingIndicator = showTypingIndicator();
     
-    // ✅ Start timing
+    //  Start timing
     const startTime = performance.now();
     
     try {
@@ -338,7 +338,7 @@ async function sendMessage() {
             })
         });
         
-        // ✅ Calculate response time
+        //  Calculate response time
         const endTime = performance.now();
         const responseTime = ((endTime - startTime) / 1000).toFixed(2) + 's';
         
@@ -350,7 +350,7 @@ async function sendMessage() {
             
             if (data && data.length > 0) {
                 data.forEach((botResponse, index) => {
-                    // ✅ Only show response time on last message
+                    //  Only show response time on last message
                     const showTime = (index === data.length - 1) ? responseTime : null;
                     
                     // Add slight delay between multiple responses
@@ -389,7 +389,7 @@ async function sendMessage() {
     }
 }
 
-// ✅ Enter key to send
+//  Enter key to send
 messageInput.addEventListener('keydown', function(e) {
     if (e.key === 'Enter' && !e.shiftKey) {
         sendMessage();
@@ -397,7 +397,7 @@ messageInput.addEventListener('keydown', function(e) {
     }
 });
 
-// ✅ Check server status on load
+// Check server status on load
 async function checkServerStatus() {
     try {
         const response = await fetch(RASA_SERVER_URL.replace('/webhooks/rest/webhook', ''), {
